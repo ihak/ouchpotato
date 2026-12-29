@@ -67,6 +67,7 @@ fun PlayerOverlay(
     onShowQuickSwitch: () -> Unit,
     onHideQuickSwitch: () -> Unit,
     onToggleInfo: () -> Unit,
+    onSeekBy: (Long) -> Unit,
     onSeekToLive: () -> Unit,
     onUserInteraction: () -> Unit,
     modifier: Modifier = Modifier,
@@ -132,6 +133,9 @@ fun PlayerOverlay(
                         state.playbackState is PlaybackState.Connecting ||
                         state.playbackState is PlaybackState.Reconnecting
 
+                    if (state.seekState.isSeekable) {
+                        Button(onClick = { onSeekBy(-10_000L) }) { Text("◀ 10s") }
+                    }
                     Button(onClick = onPreviousChannel) { Text("◀ Prev") }
                     var playPauseFocused by remember { mutableStateOf(false) }
                     Button(
@@ -154,6 +158,9 @@ fun PlayerOverlay(
                         }
                     }
                     Button(onClick = onNextChannel) { Text("Next ▶") }
+                    if (state.seekState.isSeekable) {
+                        Button(onClick = { onSeekBy(10_000L) }) { Text("10s ▶") }
+                    }
                     Spacer(modifier = Modifier.width(16.dp))
                     Button(onClick = onFavoriteToggle) {
                         Text(if (state.isFavorite) "★ Favorited" else "☆ Favorite")

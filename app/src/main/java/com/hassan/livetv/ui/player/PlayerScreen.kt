@@ -174,6 +174,7 @@ fun PlayerScreen(
             onShowQuickSwitch = viewModel::showQuickSwitch,
             onHideQuickSwitch = viewModel::hideQuickSwitch,
             onToggleInfo = viewModel::toggleInfo,
+            onSeekBy = viewModel::seekBy,
             onSeekToLive = viewModel::seekToLive,
             onUserInteraction = viewModel::showOverlay,
         )
