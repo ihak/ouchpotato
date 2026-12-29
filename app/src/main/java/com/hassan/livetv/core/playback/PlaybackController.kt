@@ -123,6 +123,7 @@ class PlaybackController(
         if (player != null) return
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(5_000, 120_000, 2_000, 5_000)
+            .setBackBuffer(120_000, true)
             .build()
 
         player = ExoPlayer.Builder(context)
