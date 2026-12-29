@@ -2,6 +2,7 @@ package com.hassan.livetv.ui.player
 
 import android.app.Activity
 import android.view.KeyEvent
+import com.hassan.livetv.core.playback.PlaybackState
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -117,12 +118,18 @@ fun PlayerScreen(
                         KeyEvent.KEYCODE_DPAD_CENTER,
                         KeyEvent.KEYCODE_ENTER -> {
                             if (!state.overlayVisible) {
-                                // Overlay hidden: center = play/pause + show overlay
-                                viewModel.togglePlayPause()
-                                viewModel.showOverlay()
+                                val isPlaying = state.playbackState is PlaybackState.Playing
+                                if (isPlaying) {
+                                    // Playing: show overlay first, let the user press again to pause
+                                    viewModel.showOverlay()
+                                } else {
+                                    // Paused: play immediately and show overlay
+                                    viewModel.togglePlayPause()
+                                    viewModel.showOverlay()
+                                }
                                 true
                             } else {
-                                // Overlay visible: let it propagate to the focused button
+                                // Overlay visible: propagate to the focused button
                                 false
                             }
                         }
