@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +39,12 @@ import androidx.tv.material3.Text
 import com.hassan.livetv.R
 import coil.compose.AsyncImage
 import com.hassan.livetv.core.playback.PlaybackState
+import com.hassan.livetv.core.playback.QosStats
+import com.hassan.livetv.core.playback.StreamQuality
 import com.hassan.livetv.ui.player.PlayerUiState
 import com.hassan.livetv.ui.theme.LiveIndicator
 import com.hassan.livetv.ui.theme.OnBackground
+import com.hassan.livetv.ui.theme.SubtleText
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -53,6 +58,7 @@ fun PlayerOverlay(
     onChannelSwitch: (com.hassan.livetv.data.model.Channel) -> Unit,
     onShowQuickSwitch: () -> Unit,
     onHideQuickSwitch: () -> Unit,
+    onToggleInfo: () -> Unit,
     onUserInteraction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,7 +106,7 @@ fun PlayerOverlay(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        LiveBadge()
+                        QualityBadge(state.qosStats.quality)
                     }
                 }
 
@@ -145,6 +151,9 @@ fun PlayerOverlay(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Channels")
                     }
+                    Button(onClick = onToggleInfo) {
+                        Text(if (state.infoVisible) "Info ●" else "Info")
+                    }
                 }
 
                 if (state.playbackState is PlaybackState.Error) {
@@ -178,17 +187,68 @@ fun PlayerOverlay(
                 }
             }
         }
+
+        AnimatedVisibility(
+            visible = state.infoVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(24.dp),
+        ) {
+            InfoPanel(stats = state.qosStats)
+        }
     }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun LiveBadge() {
-    Box(
+private fun QualityBadge(quality: StreamQuality) {
+    val dotColor = when (quality) {
+        StreamQuality.EXCELLENT -> Color(0xFF4CAF50)
+        StreamQuality.GOOD -> Color(0xFFFFBD18)
+        StreamQuality.POOR -> Color(0xFFCF6679)
+        StreamQuality.UNKNOWN -> Color(0xFF9E9E9E)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
-            .background(LiveIndicator, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .background(LiveIndicator, RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .background(dotColor, CircleShape)
+        )
         Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun InfoPanel(stats: QosStats) {
+    Column(
+        modifier = Modifier
+            .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        InfoRow("Resolution", stats.resolution)
+        InfoRow("Video", stats.videoLabel)
+        InfoRow("Audio", stats.audioLabel)
+        InfoRow("Buffer", stats.bufferLabel)
+        InfoRow("Network", stats.bandwidthLabel)
+        InfoRow("Stalls", stats.stallCount.toString())
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, color = SubtleText, fontSize = 12.sp, modifier = Modifier.width(80.dp))
+        Text(value, color = OnBackground, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }

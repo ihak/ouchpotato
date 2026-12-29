@@ -77,6 +77,7 @@ fun PlayerScreen(
 
     BackHandler {
         when {
+            state.infoVisible -> viewModel.toggleInfo()
             state.quickSwitchVisible -> viewModel.hideQuickSwitch()
             state.overlayVisible -> viewModel.hideOverlay()
             else -> onBack()
@@ -159,6 +160,7 @@ fun PlayerScreen(
             onChannelSwitch = viewModel::switchToChannel,
             onShowQuickSwitch = viewModel::showQuickSwitch,
             onHideQuickSwitch = viewModel::hideQuickSwitch,
+            onToggleInfo = viewModel::toggleInfo,
             onUserInteraction = viewModel::showOverlay,
         )
     }
