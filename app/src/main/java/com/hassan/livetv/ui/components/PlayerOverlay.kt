@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,8 +46,10 @@ import com.hassan.livetv.R
 import coil.compose.AsyncImage
 import com.hassan.livetv.core.playback.PlaybackState
 import com.hassan.livetv.core.playback.QosStats
+import com.hassan.livetv.core.playback.SeekState
 import com.hassan.livetv.core.playback.StreamQuality
 import com.hassan.livetv.ui.player.PlayerUiState
+import com.hassan.livetv.ui.theme.AccentGold
 import com.hassan.livetv.ui.theme.LiveIndicator
 import com.hassan.livetv.ui.theme.OnBackground
 import com.hassan.livetv.ui.theme.SubtleText
@@ -64,6 +67,7 @@ fun PlayerOverlay(
     onShowQuickSwitch: () -> Unit,
     onHideQuickSwitch: () -> Unit,
     onToggleInfo: () -> Unit,
+    onSeekToLive: () -> Unit,
     onUserInteraction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,6 +117,10 @@ fun PlayerOverlay(
                         )
                         QualityBadge(state.qosStats.quality)
                     }
+                }
+
+                if (state.seekState.isSeekable) {
+                    SeekBar(state.seekState)
                 }
 
                 Row(
@@ -167,6 +175,11 @@ fun PlayerOverlay(
                     Button(onClick = onToggleInfo) {
                         Text(if (state.infoVisible) "Info ●" else "Info")
                     }
+                    if (!state.seekState.isAtLiveEdge) {
+                        Button(onClick = onSeekToLive) {
+                            Text("▶ Live")
+                        }
+                    }
                 }
 
                 if (state.playbackState is PlaybackState.Error) {
@@ -210,6 +223,48 @@ fun PlayerOverlay(
                 .padding(24.dp),
         ) {
             InfoPanel(stats = state.qosStats)
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun SeekBar(state: SeekState) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(2.dp))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(state.seekFraction)
+                    .background(
+                        if (state.isAtLiveEdge) AccentGold else Color.White,
+                        RoundedCornerShape(2.dp),
+                    )
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = state.offsetLabel,
+                color = SubtleText,
+                fontSize = 11.sp,
+            )
+            Text(
+                text = "LIVE",
+                color = if (state.isAtLiveEdge) AccentGold else SubtleText,
+                fontSize = 11.sp,
+                fontWeight = if (state.isAtLiveEdge) FontWeight.Bold else FontWeight.Normal,
+            )
         }
     }
 }

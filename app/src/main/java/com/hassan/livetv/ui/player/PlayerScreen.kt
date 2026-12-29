@@ -94,11 +94,24 @@ fun PlayerScreen(
                 if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
                     when (keyEvent.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_DPAD_UP,
-                        KeyEvent.KEYCODE_DPAD_DOWN,
-                        KeyEvent.KEYCODE_DPAD_LEFT,
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            // Show overlay but don't consume — Compose focus traversal handles the rest
+                        KeyEvent.KEYCODE_DPAD_DOWN -> {
                             viewModel.showOverlay()
+                            false
+                        }
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            if (!state.overlayVisible && state.seekState.isSeekable) {
+                                viewModel.seekBy(-10_000L)
+                            } else {
+                                viewModel.showOverlay()
+                            }
+                            false
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            if (!state.overlayVisible && state.seekState.isSeekable) {
+                                viewModel.seekBy(10_000L)
+                            } else {
+                                viewModel.showOverlay()
+                            }
                             false
                         }
                         KeyEvent.KEYCODE_DPAD_CENTER,
@@ -161,6 +174,7 @@ fun PlayerScreen(
             onShowQuickSwitch = viewModel::showQuickSwitch,
             onHideQuickSwitch = viewModel::hideQuickSwitch,
             onToggleInfo = viewModel::toggleInfo,
+            onSeekToLive = viewModel::seekToLive,
             onUserInteraction = viewModel::showOverlay,
         )
     }

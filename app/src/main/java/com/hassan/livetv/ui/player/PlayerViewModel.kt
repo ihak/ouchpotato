@@ -61,6 +61,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 _uiState.update { it.copy(qosStats = stats) }
             }
         }
+        viewModelScope.launch {
+            playbackController.seekState.collectLatest { seek ->
+                _uiState.update { it.copy(seekState = seek) }
+            }
+        }
     }
 
     fun loadAndPlay(channelId: String) {
@@ -130,6 +135,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleInfo() {
         _uiState.update { it.copy(infoVisible = !it.infoVisible) }
+    }
+
+    fun seekBy(deltaMs: Long) {
+        playbackController.seekBy(deltaMs)
+        showOverlay()
+    }
+
+    fun seekToLive() {
+        playbackController.seekToLive()
     }
 
     fun showOverlay() {

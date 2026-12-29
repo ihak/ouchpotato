@@ -2,6 +2,7 @@ package com.hassan.livetv.ui.player
 
 import com.hassan.livetv.core.playback.PlaybackState
 import com.hassan.livetv.core.playback.QosStats
+import com.hassan.livetv.core.playback.SeekState
 import com.hassan.livetv.data.model.Channel
 
 data class PlayerUiState(
@@ -13,4 +14,5 @@ data class PlayerUiState(
     val quickSwitchVisible: Boolean = false,
     val qosStats: QosStats = QosStats(),
     val infoVisible: Boolean = false,
+    val seekState: SeekState = SeekState(),
 )

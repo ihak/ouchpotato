@@ -30,6 +30,9 @@ class PlaybackController(
     private val _qosStats = MutableStateFlow(QosStats())
     val qosStats: StateFlow<QosStats> = _qosStats.asStateFlow()
 
+    private val _seekState = MutableStateFlow(SeekState())
+    val seekState: StateFlow<SeekState> = _seekState.asStateFlow()
+
     private var retryJob: Job? = null
     private var bufferPollJob: Job? = null
     private var retryCount = 0
@@ -119,7 +122,7 @@ class PlaybackController(
     fun initialize() {
         if (player != null) return
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(5_000, 15_000, 2_000, 5_000)
+            .setBufferDurationsMs(5_000, 120_000, 2_000, 5_000)
             .build()
 
         player = ExoPlayer.Builder(context)
@@ -137,12 +140,24 @@ class PlaybackController(
         retryCount = 0
         hasStartedPlaying = false
         _qosStats.value = QosStats()
+        _seekState.value = SeekState()
         val exo = player ?: return
         _state.value = PlaybackState.Connecting
         exo.stop()
         exo.setMediaItem(MediaItem.fromUri(channel.streamUrl))
         exo.prepare()
         exo.playWhenReady = true
+    }
+
+    fun seekBy(deltaMs: Long) {
+        val exo = player ?: return
+        val duration = exo.duration.takeIf { it != C.TIME_UNSET } ?: return
+        val newPos = (exo.currentPosition + deltaMs).coerceIn(0L, duration)
+        exo.seekTo(newPos)
+    }
+
+    fun seekToLive() {
+        player?.seekToDefaultPosition()
     }
 
     fun togglePlayPause() {
@@ -178,7 +193,11 @@ class PlaybackController(
                 delay(500)
                 val exo = player ?: break
                 val buffer = (exo.bufferedPosition - exo.currentPosition).coerceAtLeast(0L)
+                val currentPos = exo.currentPosition.coerceAtLeast(0L)
+                val duration = exo.duration.let { if (it == C.TIME_UNSET) 0L else it }
+                val liveOffset = exo.currentLiveOffset.let { if (it == C.TIME_UNSET) 0L else it.coerceAtLeast(0L) }
                 _qosStats.update { it.copy(bufferMs = buffer) }
+                _seekState.update { SeekState(currentPos, duration, liveOffset) }
             }
         }
     }
