@@ -5,7 +5,7 @@ data class SeekState(
     val windowDurationMs: Long = 0L,
     val liveOffsetMs: Long = 0L,
 ) {
-    val isAtLiveEdge: Boolean get() = liveOffsetMs < 4_000L
+    val isAtLiveEdge: Boolean get() = liveOffsetMs < 12_000L
     val isSeekable: Boolean get() = windowDurationMs > 10_000L
 
     val seekFraction: Float

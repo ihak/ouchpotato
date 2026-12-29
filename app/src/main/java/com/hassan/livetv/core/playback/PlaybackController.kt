@@ -202,7 +202,12 @@ class PlaybackController(
                 val buffer = (exo.bufferedPosition - exo.currentPosition).coerceAtLeast(0L)
                 val currentPos = exo.currentPosition.coerceAtLeast(0L)
                 val duration = exo.duration.let { if (it == C.TIME_UNSET) 0L else it }
-                val liveOffset = exo.currentLiveOffset.let { if (it == C.TIME_UNSET) 0L else it.coerceAtLeast(0L) }
+                // Prefer position-based offset (reliable for sliding-window HLS).
+                // Fall back to currentLiveOffset only when duration is unknown.
+                val liveOffset = if (duration > 0L)
+                    (duration - currentPos).coerceAtLeast(0L)
+                else
+                    exo.currentLiveOffset.let { if (it == C.TIME_UNSET) 0L else it.coerceAtLeast(0L) }
                 _qosStats.update { it.copy(bufferMs = buffer) }
                 _seekState.update { SeekState(currentPos, duration, liveOffset) }
             }
