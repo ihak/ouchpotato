@@ -25,7 +25,6 @@ class PlaybackController(
     private var retryJob: Job? = null
     private var retryCount = 0
     private val retryDelaysMs = listOf(2_000L, 5_000L, 10_000L)
-    private var pausedAtMs = 0L
 
     var player: ExoPlayer? = null
         private set
@@ -100,19 +99,16 @@ class PlaybackController(
     }
 
     fun pause() {
-        pausedAtMs = System.currentTimeMillis()
         player?.pause()
     }
 
     fun resume() {
         val exo = player ?: return
-        val pausedMs = if (pausedAtMs > 0L) System.currentTimeMillis() - pausedAtMs else 0L
-        pausedAtMs = 0L
-        if (pausedMs > LIVE_BUFFER_MAX_MS) {
-            // Buffer has expired — reconnect at the live edge instead of unpausing stale data
-            exo.prepare()
-        }
-        exo.play()
+        // Always do a full restart for live streams — stop clears the stale buffer,
+        // prepare re-fetches the manifest and seeks to the live edge.
+        exo.stop()
+        exo.prepare()
+        exo.playWhenReady = true
     }
 
     fun release() {
@@ -140,7 +136,4 @@ class PlaybackController(
         retryCount = 0
     }
 
-    companion object {
-        private const val LIVE_BUFFER_MAX_MS = 15_000L
-    }
 }
