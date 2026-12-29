@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.MediaLoadData
 import com.hassan.livetv.data.model.Channel
@@ -126,8 +127,13 @@ class PlaybackController(
             .setBackBuffer(120_000, true)
             .build()
 
+        val liveSpeedControl = DefaultLivePlaybackSpeedControl.Builder()
+            .setFallbackMaxPlaybackSpeed(1f)
+            .build()
+
         player = ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
+            .setLivePlaybackSpeedControl(liveSpeedControl)
             .build()
             .also {
                 it.addListener(listener)
