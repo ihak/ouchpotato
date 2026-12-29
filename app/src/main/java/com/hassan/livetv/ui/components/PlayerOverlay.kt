@@ -19,10 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -141,12 +146,16 @@ fun PlayerOverlay(
                     Button(onClick = onFavoriteToggle) {
                         Text(if (state.isFavorite) "★ Favorited" else "☆ Favorite")
                     }
-                    Button(onClick = onShowQuickSwitch) {
+                    var channelsBtnFocused by remember { mutableStateOf(false) }
+                    Button(
+                        onClick = onShowQuickSwitch,
+                        modifier = Modifier.onFocusChanged { channelsBtnFocused = it.isFocused },
+                    ) {
                         Icon(
                             painterResource(R.drawable.ic_tv),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = Color.Unspecified,
+                            tint = if (channelsBtnFocused) Color(0xFF171717) else Color.White,
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Channels")
