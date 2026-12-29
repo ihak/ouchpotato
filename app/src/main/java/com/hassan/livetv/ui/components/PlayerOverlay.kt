@@ -121,7 +121,7 @@ fun PlayerOverlay(
                 }
 
                 if (state.seekState.isSeekable) {
-                    SeekBar(state.seekState)
+                    SeekBar(state.seekState, onSeekToLive)
                 }
 
                 Row(
@@ -182,11 +182,6 @@ fun PlayerOverlay(
                     Button(onClick = onToggleInfo) {
                         Text(if (state.infoVisible) "Info ●" else "Info")
                     }
-                    if (!state.seekState.isAtLiveEdge) {
-                        Button(onClick = onSeekToLive) {
-                            Text("▶ Live")
-                        }
-                    }
                 }
 
                 if (state.playbackState is PlaybackState.Error) {
@@ -236,7 +231,7 @@ fun PlayerOverlay(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun SeekBar(state: SeekState) {
+private fun SeekBar(state: SeekState, onSeekToLive: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -260,18 +255,28 @@ private fun SeekBar(state: SeekState) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = state.offsetLabel,
                 color = SubtleText,
                 fontSize = 11.sp,
             )
-            Text(
-                text = "LIVE",
-                color = if (state.isAtLiveEdge) AccentGold else SubtleText,
-                fontSize = 11.sp,
-                fontWeight = if (state.isAtLiveEdge) FontWeight.Bold else FontWeight.Normal,
-            )
+            if (state.isAtLiveEdge) {
+                Text(
+                    text = "LIVE",
+                    color = AccentGold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            } else {
+                Button(onClick = onSeekToLive) {
+                    Text(
+                        text = "▶ LIVE",
+                        fontSize = 11.sp,
+                    )
+                }
+            }
         }
     }
 }
