@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mascot padded to fit within the 66dp adaptive-icon safe zone on a 108dp canvas.
+     22dp inset on each side → 64dp content area, inside the safe region. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:top="22dp"
+        android:bottom="22dp"
+        android:left="22dp"
+        android:right="22dp"
+        android:drawable="@drawable/ouch_potato_mascot" />
+</layer-list>

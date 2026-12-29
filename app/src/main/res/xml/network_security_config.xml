@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Dodear catalogue endpoint (HTTP only, ISP-hosted) -->
+        <domain includeSubdomains="true">dodear.com</domain>
+        <!-- Dodear static assets (channel logos) -->
+        <domain includeSubdomains="true">files.dodear.com</domain>
+        <!-- Dodear streaming servers observed in HAR capture -->
+        <domain>192.168.28.72</domain>
+        <domain>192.168.28.73</domain>
+    </domain-config>
+</network-security-config>

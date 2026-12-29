@@ -1,0 +1,13 @@
+package com.hassan.livetv.ui.player
+
+import com.hassan.livetv.core.playback.PlaybackState
+import com.hassan.livetv.data.model.Channel
+
+data class PlayerUiState(
+    val channel: Channel? = null,
+    val channels: List<Channel> = emptyList(),
+    val playbackState: PlaybackState = PlaybackState.Idle,
+    val isFavorite: Boolean = false,
+    val overlayVisible: Boolean = true,
+    val quickSwitchVisible: Boolean = false,
+)
