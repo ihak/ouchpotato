@@ -121,21 +121,16 @@ fun PlayerOverlay(
                 }
 
                 if (state.seekState.isSeekable) {
-                    SeekBar(state.seekState, onSeekToLive)
+                    SeekBar(state.seekState)
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                // Row 1 — transport
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val isPlaying = state.playbackState is PlaybackState.Playing
                     val isBuffering = state.playbackState is PlaybackState.Buffering ||
                         state.playbackState is PlaybackState.Connecting ||
                         state.playbackState is PlaybackState.Reconnecting
 
-                    if (state.seekState.isSeekable) {
-                        Button(onClick = { onSeekBy(-10_000L) }) { Text("◀ 10s") }
-                    }
                     Button(onClick = onPreviousChannel) { Text("◀ Prev") }
                     var playPauseFocused by remember { mutableStateOf(false) }
                     Button(
@@ -158,10 +153,21 @@ fun PlayerOverlay(
                         }
                     }
                     Button(onClick = onNextChannel) { Text("Next ▶") }
-                    if (state.seekState.isSeekable) {
+                }
+
+                // Row 2 — seek controls (only when stream has a seekable window)
+                if (state.seekState.isSeekable) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { onSeekBy(-10_000L) }) { Text("◀ 10s") }
                         Button(onClick = { onSeekBy(10_000L) }) { Text("10s ▶") }
+                        if (!state.seekState.isAtLiveEdge) {
+                            Button(onClick = onSeekToLive) { Text("▶ Live") }
+                        }
                     }
-                    Spacer(modifier = Modifier.width(16.dp))
+                }
+
+                // Row 3 — actions
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = onFavoriteToggle) {
                         Text(if (state.isFavorite) "★ Favorited" else "☆ Favorite")
                     }
@@ -231,7 +237,7 @@ fun PlayerOverlay(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun SeekBar(state: SeekState, onSeekToLive: () -> Unit) {
+private fun SeekBar(state: SeekState) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -255,28 +261,18 @@ private fun SeekBar(state: SeekState, onSeekToLive: () -> Unit) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = state.offsetLabel,
                 color = SubtleText,
                 fontSize = 11.sp,
             )
-            if (state.isAtLiveEdge) {
-                Text(
-                    text = "LIVE",
-                    color = AccentGold,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            } else {
-                Button(onClick = onSeekToLive) {
-                    Text(
-                        text = "▶ LIVE",
-                        fontSize = 11.sp,
-                    )
-                }
-            }
+            Text(
+                text = "LIVE",
+                color = if (state.isAtLiveEdge) AccentGold else SubtleText,
+                fontSize = 11.sp,
+                fontWeight = if (state.isAtLiveEdge) FontWeight.Bold else FontWeight.Normal,
+            )
         }
     }
 }
