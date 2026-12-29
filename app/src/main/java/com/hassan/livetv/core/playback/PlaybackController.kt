@@ -164,7 +164,9 @@ class PlaybackController(
     }
 
     fun seekToLive() {
-        player?.seekToDefaultPosition()
+        val exo = player ?: return
+        val duration = exo.duration.takeIf { it != C.TIME_UNSET }
+        if (duration != null) exo.seekTo(duration) else exo.seekToDefaultPosition()
     }
 
     fun togglePlayPause() {
