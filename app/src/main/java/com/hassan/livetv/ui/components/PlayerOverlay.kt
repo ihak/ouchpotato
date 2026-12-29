@@ -125,9 +125,12 @@ fun PlayerOverlay(
                         state.playbackState is PlaybackState.Reconnecting
 
                     Button(onClick = onPreviousChannel) { Text("◀ Prev") }
+                    var playPauseFocused by remember { mutableStateOf(false) }
                     Button(
                         onClick = onPlayPause,
-                        modifier = Modifier.focusRequester(playPauseFocusRequester),
+                        modifier = Modifier
+                            .focusRequester(playPauseFocusRequester)
+                            .onFocusChanged { playPauseFocused = it.isFocused },
                     ) {
                         if (isBuffering) {
                             Text("Buffering…")
@@ -136,6 +139,7 @@ fun PlayerOverlay(
                                 painterResource(R.drawable.ic_pause),
                                 contentDescription = "Pause",
                                 modifier = Modifier.size(16.dp),
+                                tint = if (playPauseFocused) Color(0xFF171717) else Color.White,
                             )
                         } else {
                             Text("▶")
