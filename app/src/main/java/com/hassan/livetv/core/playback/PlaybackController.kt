@@ -1,10 +1,15 @@
 package com.hassan.livetv.core.playback
 
 import android.content.Context
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.MediaLoadData
 import com.hassan.livetv.data.model.Channel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -12,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PlaybackController(
@@ -22,9 +28,17 @@ class PlaybackController(
     private val _state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
+    private val _qosStats = MutableStateFlow(QosStats())
+    val qosStats: StateFlow<QosStats> = _qosStats.asStateFlow()
+
+    private val _seekState = MutableStateFlow(SeekState())
+    val seekState: StateFlow<SeekState> = _seekState.asStateFlow()
+
     private var retryJob: Job? = null
+    private var bufferPollJob: Job? = null
     private var retryCount = 0
     private val retryDelaysMs = listOf(2_000L, 5_000L, 10_000L)
+    private var hasStartedPlaying = false
 
     var player: ExoPlayer? = null
         private set
@@ -32,17 +46,24 @@ class PlaybackController(
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
-                Player.STATE_BUFFERING -> _state.value = PlaybackState.Buffering
+                Player.STATE_BUFFERING -> {
+                    if (hasStartedPlaying) {
+                        _qosStats.update { it.copy(stallCount = it.stallCount + 1) }
+                    }
+                    _state.value = PlaybackState.Buffering
+                    stopBufferPolling()
+                }
                 Player.STATE_READY -> {
                     retryCount = 0
-                    _state.value = if (player?.isPlaying == true) {
-                        PlaybackState.Playing
-                    } else {
-                        PlaybackState.Paused
-                    }
+                    hasStartedPlaying = true
+                    _state.value = if (player?.isPlaying == true) PlaybackState.Playing else PlaybackState.Paused
+                    startBufferPolling()
                 }
-                Player.STATE_ENDED -> _state.value = PlaybackState.Idle
-                Player.STATE_IDLE -> { /* handled via onPlayerError */ }
+                Player.STATE_ENDED -> {
+                    _state.value = PlaybackState.Idle
+                    stopBufferPolling()
+                }
+                Player.STATE_IDLE -> stopBufferPolling()
             }
         }
 
@@ -53,6 +74,7 @@ class PlaybackController(
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            stopBufferPolling()
             val errorState = PlayerErrorMapper.map(error)
             if (errorState.retryable && retryCount < retryDelaysMs.size) {
                 scheduleRetry()
@@ -63,34 +85,88 @@ class PlaybackController(
         }
     }
 
+    private val analyticsListener = object : AnalyticsListener {
+        override fun onVideoSizeChanged(eventTime: AnalyticsListener.EventTime, videoSize: VideoSize) {
+            _qosStats.update { it.copy(videoWidth = videoSize.width, videoHeight = videoSize.height) }
+        }
+
+        override fun onDownstreamFormatChanged(
+            eventTime: AnalyticsListener.EventTime,
+            mediaLoadData: MediaLoadData,
+        ) {
+            val format = mediaLoadData.trackFormat ?: return
+            val kbps = (format.bitrate / 1000).coerceAtLeast(0)
+            when (mediaLoadData.trackType) {
+                C.TRACK_TYPE_VIDEO -> _qosStats.update { it.copy(videoBitrateKbps = kbps) }
+                C.TRACK_TYPE_AUDIO -> _qosStats.update { it.copy(audioBitrateKbps = kbps) }
+            }
+        }
+
+        override fun onDroppedVideoFrames(
+            eventTime: AnalyticsListener.EventTime,
+            droppedFrames: Int,
+            elapsedMs: Long,
+        ) {
+            _qosStats.update { it.copy(droppedFrames = it.droppedFrames + droppedFrames) }
+        }
+
+        override fun onBandwidthEstimate(
+            eventTime: AnalyticsListener.EventTime,
+            elapsedMs: Int,
+            bytesTransferred: Long,
+            bitrateEstimate: Long,
+        ) {
+            _qosStats.update { it.copy(bandwidthKbps = bitrateEstimate / 1000) }
+        }
+    }
+
     fun initialize() {
         if (player != null) return
-        // Tuned for live HLS: smaller buffers reduce initial stall time.
-        // Default maxBufferMs is 50s which is excessive for 10s MPEG-TS segments.
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                /* minBufferMs             */ 5_000,
-                /* maxBufferMs             */ 15_000,
-                /* bufferForPlaybackMs     */ 2_000,
-                /* bufferForPlaybackAfterRebufferMs */ 5_000,
-            )
+            .setBufferDurationsMs(5_000, 120_000, 2_000, 5_000)
+            .setBackBuffer(120_000, true)
+            .build()
+
+        val liveSpeedControl = DefaultLivePlaybackSpeedControl.Builder()
+            .setFallbackMaxPlaybackSpeed(1f)
             .build()
 
         player = ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
+            .setLivePlaybackSpeedControl(liveSpeedControl)
             .build()
-            .also { it.addListener(listener) }
+            .also {
+                it.addListener(listener)
+                it.addAnalyticsListener(analyticsListener)
+            }
     }
 
     fun play(channel: Channel) {
         retryJob?.cancel()
+        stopBufferPolling()
         retryCount = 0
+        hasStartedPlaying = false
+        _qosStats.value = QosStats()
+        _seekState.value = SeekState()
         val exo = player ?: return
         _state.value = PlaybackState.Connecting
         exo.stop()
         exo.setMediaItem(MediaItem.fromUri(channel.streamUrl))
         exo.prepare()
         exo.playWhenReady = true
+    }
+
+    fun seekBy(deltaMs: Long) {
+        val exo = player ?: return
+        val duration = exo.duration.takeIf { it != C.TIME_UNSET } ?: return
+        val newPos = (exo.currentPosition + deltaMs).coerceIn(0L, duration)
+        exo.seekTo(newPos)
+    }
+
+    fun seekToLive() {
+        val exo = player ?: return
+        val duration = exo.duration.takeIf { it != C.TIME_UNSET }
+        if (duration != null) exo.seekTo(duration) else exo.seekToDefaultPosition()
     }
 
     fun togglePlayPause() {
@@ -104,8 +180,6 @@ class PlaybackController(
 
     fun resume() {
         val exo = player ?: return
-        // Always do a full restart for live streams — stop clears the stale buffer,
-        // prepare re-fetches the manifest and seeks to the live edge.
         exo.stop()
         exo.prepare()
         exo.playWhenReady = true
@@ -113,10 +187,38 @@ class PlaybackController(
 
     fun release() {
         retryJob?.cancel()
+        stopBufferPolling()
         player?.removeListener(listener)
+        player?.removeAnalyticsListener(analyticsListener)
         player?.release()
         player = null
         _state.value = PlaybackState.Idle
+    }
+
+    private fun startBufferPolling() {
+        stopBufferPolling()
+        bufferPollJob = scope.launch {
+            while (true) {
+                delay(500)
+                val exo = player ?: break
+                val buffer = (exo.bufferedPosition - exo.currentPosition).coerceAtLeast(0L)
+                val currentPos = exo.currentPosition.coerceAtLeast(0L)
+                val duration = exo.duration.let { if (it == C.TIME_UNSET) 0L else it }
+                // Prefer position-based offset (reliable for sliding-window HLS).
+                // Fall back to currentLiveOffset only when duration is unknown.
+                val liveOffset = if (duration > 0L)
+                    (duration - currentPos).coerceAtLeast(0L)
+                else
+                    exo.currentLiveOffset.let { if (it == C.TIME_UNSET) 0L else it.coerceAtLeast(0L) }
+                _qosStats.update { it.copy(bufferMs = buffer) }
+                _seekState.update { SeekState(currentPos, duration, liveOffset) }
+            }
+        }
+    }
+
+    private fun stopBufferPolling() {
+        bufferPollJob?.cancel()
+        bufferPollJob = null
     }
 
     private fun scheduleRetry() {
@@ -135,5 +237,4 @@ class PlaybackController(
         retryJob?.cancel()
         retryCount = 0
     }
-
 }

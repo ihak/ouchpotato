@@ -56,6 +56,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 _uiState.update { it.copy(isFavorite = it.channel?.id in favIds) }
             }
         }
+        viewModelScope.launch {
+            playbackController.qosStats.collectLatest { stats ->
+                _uiState.update { it.copy(qosStats = stats) }
+            }
+        }
+        viewModelScope.launch {
+            playbackController.seekState.collectLatest { seek ->
+                _uiState.update { it.copy(seekState = seek) }
+            }
+        }
     }
 
     fun loadAndPlay(channelId: String) {
@@ -121,6 +131,19 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun togglePlayPause() {
         playbackController.togglePlayPause()
+    }
+
+    fun toggleInfo() {
+        _uiState.update { it.copy(infoVisible = !it.infoVisible) }
+    }
+
+    fun seekBy(deltaMs: Long) {
+        playbackController.seekBy(deltaMs)
+        showOverlay()
+    }
+
+    fun seekToLive() {
+        playbackController.seekToLive()
     }
 
     fun showOverlay() {
