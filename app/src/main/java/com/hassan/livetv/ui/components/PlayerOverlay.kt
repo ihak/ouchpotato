@@ -242,21 +242,41 @@ private fun SeekBar(state: SeekState) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        val trackColor = if (state.isAtLiveEdge) AccentGold else Color.White
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(2.dp))
+                .height(12.dp),
         ) {
+            // Track background
             Box(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(state.seekFraction)
-                    .background(
-                        if (state.isAtLiveEdge) AccentGold else Color.White,
-                        RoundedCornerShape(2.dp),
-                    )
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .align(Alignment.Center)
+                    .background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(2.dp))
             )
+            // Filled portion
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(state.seekFraction)
+                    .height(4.dp)
+                    .align(Alignment.CenterStart)
+                    .background(trackColor, RoundedCornerShape(2.dp))
+            )
+            // Knob at the tip of the filled portion
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(state.seekFraction)
+                    .align(Alignment.CenterStart),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(trackColor, CircleShape)
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

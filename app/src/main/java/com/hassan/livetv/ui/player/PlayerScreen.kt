@@ -2,7 +2,6 @@ package com.hassan.livetv.ui.player
 
 import android.app.Activity
 import android.view.KeyEvent
-import com.hassan.livetv.core.playback.PlaybackState
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -95,38 +94,16 @@ fun PlayerScreen(
                 if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
                     when (keyEvent.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_DPAD_UP,
-                        KeyEvent.KEYCODE_DPAD_DOWN -> {
-                            viewModel.showOverlay()
-                            false
-                        }
-                        KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            if (!state.overlayVisible && state.seekState.isSeekable) {
-                                viewModel.seekBy(-10_000L)
-                            } else {
-                                viewModel.showOverlay()
-                            }
-                            false
-                        }
+                        KeyEvent.KEYCODE_DPAD_DOWN,
+                        KeyEvent.KEYCODE_DPAD_LEFT,
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            if (!state.overlayVisible && state.seekState.isSeekable) {
-                                viewModel.seekBy(10_000L)
-                            } else {
-                                viewModel.showOverlay()
-                            }
+                            viewModel.showOverlay()
                             false
                         }
                         KeyEvent.KEYCODE_DPAD_CENTER,
                         KeyEvent.KEYCODE_ENTER -> {
                             if (!state.overlayVisible) {
-                                val isPlaying = state.playbackState is PlaybackState.Playing
-                                if (isPlaying) {
-                                    // Playing: show overlay first, let the user press again to pause
-                                    viewModel.showOverlay()
-                                } else {
-                                    // Paused: play immediately and show overlay
-                                    viewModel.togglePlayPause()
-                                    viewModel.showOverlay()
-                                }
+                                viewModel.showOverlay()
                                 true
                             } else {
                                 // Overlay visible: propagate to the focused button
