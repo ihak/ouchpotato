@@ -15,4 +15,5 @@ data class PlayerUiState(
     val qosStats: QosStats = QosStats(),
     val infoVisible: Boolean = false,
     val seekState: SeekState = SeekState(),
+    val isLive: Boolean = true,
 )

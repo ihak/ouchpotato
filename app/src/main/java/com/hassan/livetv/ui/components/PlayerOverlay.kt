@@ -116,7 +116,7 @@ fun PlayerOverlay(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        QualityBadge(state.qosStats.quality)
+                        if (state.isLive) QualityBadge(state.qosStats.quality)
                     }
                 }
 
@@ -160,7 +160,7 @@ fun PlayerOverlay(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { onSeekBy(-10_000L) }) { Text("◀ 10s") }
                         Button(onClick = { onSeekBy(10_000L) }) { Text("10s ▶") }
-                        if (!state.seekState.isAtLiveEdge) {
+                        if (state.isLive && !state.seekState.isAtLiveEdge) {
                             Button(onClick = onSeekToLive) { Text("▶ Live") }
                         }
                     }
