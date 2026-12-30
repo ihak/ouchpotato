@@ -8,5 +8,7 @@
         <!-- Dodear streaming servers observed in HAR capture -->
         <domain includeSubdomains="false">192.168.28.72</domain>
         <domain includeSubdomains="false">192.168.28.73</domain>
+        <!-- Dodear movie/video file server -->
+        <domain includeSubdomains="true">videos.files.dodear.com</domain>
     </domain-config>
 </network-security-config>
