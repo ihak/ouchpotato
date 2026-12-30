@@ -34,6 +34,7 @@ import com.hassan.livetv.ui.theme.BackgroundDark
 fun HomeScreen(
     onChannelSelected: (Channel) -> Unit,
     onSettingsClicked: () -> Unit,
+    onMoviesClicked: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -63,6 +64,7 @@ fun HomeScreen(
                 onSearchQueryChange = viewModel::search,
                 onRefresh = viewModel::refresh,
                 onSettingsClicked = onSettingsClicked,
+                onMoviesClicked = onMoviesClicked,
                 isRefreshing = state.isRefreshing,
                 watchTime = if (state.totalWatchTimeMs > 0L) formatWatchTime(state.totalWatchTimeMs) else null,
                 modifier = Modifier.fillMaxWidth(),

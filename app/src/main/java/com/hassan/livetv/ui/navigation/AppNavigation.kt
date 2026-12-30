@@ -7,6 +7,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hassan.livetv.ui.home.HomeScreen
+import com.hassan.livetv.ui.moviedetail.MovieDetailScreen
+import com.hassan.livetv.ui.movies.MoviesScreen
 import com.hassan.livetv.ui.player.PlayerScreen
 import com.hassan.livetv.ui.settings.SettingsScreen
 import com.hassan.livetv.ui.splash.SplashScreen
@@ -18,6 +20,13 @@ sealed class Screen(val route: String) {
         fun createRoute(channelId: String) = "player/$channelId"
     }
     data object Settings : Screen("settings")
+    data object Movies : Screen("movies")
+    data object MovieDetail : Screen("movie/{movieId}") {
+        fun createRoute(movieId: String) = "movie/$movieId"
+    }
+    data object MoviePlayer : Screen("movieplayer/{videoId}") {
+        fun createRoute(videoId: String) = "movieplayer/$videoId"
+    }
 }
 
 @Composable
@@ -42,7 +51,10 @@ fun AppNavigation() {
                 },
                 onSettingsClicked = {
                     navController.navigate(Screen.Settings.route)
-                }
+                },
+                onMoviesClicked = {
+                    navController.navigate(Screen.Movies.route)
+                },
             )
         }
 
@@ -59,6 +71,40 @@ fun AppNavigation() {
 
         composable(Screen.Settings.route) {
             SettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.Movies.route) {
+            MoviesScreen(
+                onMovieSelected = { movie ->
+                    navController.navigate(Screen.MovieDetail.createRoute(movie.id))
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Screen.MovieDetail.route,
+            arguments = listOf(navArgument("movieId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId") ?: return@composable
+            MovieDetailScreen(
+                movieId = movieId,
+                onBack = { navController.popBackStack() },
+                onPlayVideo = { videoId ->
+                    navController.navigate(Screen.MoviePlayer.createRoute(videoId))
+                },
+            )
+        }
+
+        composable(
+            route = Screen.MoviePlayer.route,
+            arguments = listOf(navArgument("videoId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val videoId = backStackEntry.arguments?.getString("videoId") ?: return@composable
+            MoviePlayerScreen(
+                videoId = videoId,
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

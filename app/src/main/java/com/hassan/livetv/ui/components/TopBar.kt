@@ -30,6 +30,7 @@ fun TopBar(
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onSettingsClicked: () -> Unit,
+    onMoviesClicked: () -> Unit,
     isRefreshing: Boolean,
     watchTime: String? = null,
     modifier: Modifier = Modifier,
@@ -58,12 +59,11 @@ fun TopBar(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onMoviesClicked) { Text("Movies") }
             Button(onClick = onRefresh) {
                 Text(if (isRefreshing) "Refreshing…" else "Refresh")
             }
-            Button(onClick = onSettingsClicked) {
-                Text("Settings")
-            }
+            Button(onClick = onSettingsClicked) { Text("Settings") }
         }
     }
 }
