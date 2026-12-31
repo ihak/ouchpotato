@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,13 +73,9 @@ fun MovieDetailScreen(
 
             state.detail != null -> MovieDetailContent(
                 detail = state.detail!!,
-                isResolvingTrailer = state.isResolvingTrailer,
-                isResolvingPlay = state.isResolvingPlay,
-                streamResolveError = state.streamResolveError,
                 onBack = onBack,
-                onWatchTrailer = { viewModel.resolveTrailer { onPlayVideo(it) } },
-                onPlayNow = { viewModel.resolvePlay { onPlayVideo(it) } },
-                onDismissError = viewModel::clearStreamError,
+                onWatchTrailer = { viewModel.playTrailer { onPlayVideo(it) } },
+                onPlayNow = { viewModel.playMovie { onPlayVideo(it) } },
             )
         }
     }
@@ -90,13 +85,9 @@ fun MovieDetailScreen(
 @Composable
 private fun MovieDetailContent(
     detail: MovieDetail,
-    isResolvingTrailer: Boolean,
-    isResolvingPlay: Boolean,
-    streamResolveError: String?,
     onBack: () -> Unit,
     onWatchTrailer: () -> Unit,
     onPlayNow: () -> Unit,
-    onDismissError: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         // Full-screen backdrop
@@ -168,26 +159,13 @@ private fun MovieDetailContent(
                     )
                 }
 
-                // Error from stream resolve
-                if (streamResolveError != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(streamResolveError, color = Color(0xFFFF6659), fontSize = 13.sp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(onClick = onDismissError) { Text("Dismiss") }
-                    }
-                }
-
                 // Action buttons
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (detail.trailerVideoId != null) {
-                        Button(onClick = onWatchTrailer) {
-                            Text(if (isResolvingTrailer) "Loading…" else "▶ Watch Trailer")
-                        }
+                        Button(onClick = onWatchTrailer) { Text("▶ Watch Trailer") }
                     }
                     if (detail.playVideoId != null) {
-                        Button(onClick = onPlayNow) {
-                            Text(if (isResolvingPlay) "Loading…" else "▶ Play Now")
-                        }
+                        Button(onClick = onPlayNow) { Text("▶ Play Now") }
                     }
                 }
             }

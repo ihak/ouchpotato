@@ -1,6 +1,7 @@
 package com.hassan.livetv.core.network
 
 object NetworkConfig {
+    const val SITE_BASE_URL = "http://www.dodear.com/"
     const val CATALOGUE_URL = "http://www.dodear.com/en/webtv/137080"
     const val MOVIE_LIST_URL = "http://www.dodear.com/en/movie"
     const val MOVIE_BASE_URL = "http://www.dodear.com/en/movie"

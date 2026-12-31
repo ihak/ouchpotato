@@ -21,6 +21,7 @@ class MovieDetailViewModel(app: Application) : AndroidViewModel(app) {
     fun load(movieId: String) {
         if (_uiState.value.detail?.id == movieId) return
         viewModelScope.launch {
+            repository.sendHeartbeat("${com.hassan.livetv.core.network.NetworkConfig.MOVIE_BASE_URL}/$movieId")
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = repository.getMovieDetail(movieId)) {
                 is Result.Success -> _uiState.update {
@@ -34,41 +35,13 @@ class MovieDetailViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun resolveTrailer(onResolved: (videoId: String) -> Unit) {
-        val videoId = _uiState.value.detail?.trailerVideoId ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isResolvingTrailer = true, streamResolveError = null) }
-            when (val result = repository.resolveStreamUrl(videoId)) {
-                is Result.Success -> {
-                    _uiState.update { it.copy(isResolvingTrailer = false) }
-                    onResolved(videoId)
-                }
-                is Result.Error -> _uiState.update {
-                    it.copy(isResolvingTrailer = false, streamResolveError = result.message)
-                }
-                is Result.Loading -> Unit
-            }
-        }
+    // Navigate immediately — the player fetches and resolves the stream URL itself.
+    // Pre-validating here would make the same embed request twice.
+    fun playTrailer(onPlay: (videoId: String) -> Unit) {
+        _uiState.value.detail?.trailerVideoId?.let { onPlay(it) }
     }
 
-    fun resolvePlay(onResolved: (videoId: String) -> Unit) {
-        val videoId = _uiState.value.detail?.playVideoId ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isResolvingPlay = true, streamResolveError = null) }
-            when (val result = repository.resolveStreamUrl(videoId)) {
-                is Result.Success -> {
-                    _uiState.update { it.copy(isResolvingPlay = false) }
-                    onResolved(videoId)
-                }
-                is Result.Error -> _uiState.update {
-                    it.copy(isResolvingPlay = false, streamResolveError = result.message)
-                }
-                is Result.Loading -> Unit
-            }
-        }
-    }
-
-    fun clearStreamError() {
-        _uiState.update { it.copy(streamResolveError = null) }
+    fun playMovie(onPlay: (videoId: String) -> Unit) {
+        _uiState.value.detail?.playVideoId?.let { onPlay(it) }
     }
 }

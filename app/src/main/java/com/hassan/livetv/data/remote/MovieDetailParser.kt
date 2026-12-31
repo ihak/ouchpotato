@@ -35,17 +35,16 @@ class MovieDetailParser {
         val thumbnailUrl = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()
             ?.ifBlank { null }
 
-        // Video IDs from embed buttons
-        var trailerVideoId: String? = null
-        var playVideoId: String? = null
+        // Embed URLs from buttons — keep the exact URL from data-src (preserves case and double-slash)
+        var trailerEmbedUrl: String? = null
+        var playEmbedUrl: String? = null
         doc.select("a[data-src*=embed]").forEach { btn ->
-            val dataSrc = btn.attr("data-src")
+            val dataSrc = btn.attr("data-src").substringBefore('?').trim()
+            if (dataSrc.isBlank()) return@forEach
             val text = btn.text().lowercase()
-            val videoId = extractVideoId(dataSrc)
             when {
-                videoId == null -> return@forEach
-                "trailer" in text || btn.hasClass("trailer") -> trailerVideoId = videoId
-                "play" in text && trailerVideoId != videoId -> playVideoId = videoId
+                "trailer" in text || btn.hasClass("trailer") -> trailerEmbedUrl = dataSrc
+                "play" in text && playEmbedUrl == null -> playEmbedUrl = dataSrc
             }
         }
 
@@ -67,17 +66,11 @@ class MovieDetailParser {
             year = year,
             bannerUrl = bannerUrl,
             thumbnailUrl = thumbnailUrl,
-            trailerVideoId = trailerVideoId,
-            playVideoId = playVideoId,
+            trailerEmbedUrl = trailerEmbedUrl,
+            playEmbedUrl = playEmbedUrl,
             cast = cast,
+            pageUrl = baseUrl,
         )
-    }
-
-    private fun extractVideoId(dataSrc: String): String? {
-        // e.g. http://www.dodear.com//en/videos/embed/429096
-        //   or http://www.dodear.com//en/Videos/embed/429062?autoplay=1
-        val path = dataSrc.substringBefore("?")
-        return path.trimEnd('/').substringAfterLast('/').ifBlank { null }
     }
 
     private fun extractBackgroundUrl(style: String): String? {

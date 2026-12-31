@@ -8,6 +8,7 @@ import com.hassan.livetv.core.playback.PlaybackState
 import com.hassan.livetv.core.util.Result
 import com.hassan.livetv.data.model.Channel
 import com.hassan.livetv.data.model.ChannelCategory
+import com.hassan.livetv.core.network.NetworkConfig
 import com.hassan.livetv.data.repository.MovieRepository
 import com.hassan.livetv.ui.player.PlayerUiState
 import kotlinx.coroutines.Job
@@ -55,7 +56,8 @@ class MoviePlayerViewModel(app: Application) : AndroidViewModel(app) {
         loadedVideoId = videoId
         viewModelScope.launch {
             _uiState.update { it.copy(streamError = null) }
-            when (val result = repository.resolveStreamUrl(videoId)) {
+            repository.sendHeartbeat("${NetworkConfig.MOVIE_BASE_URL}/$videoId")
+            when (val result = repository.resolveStreamUrl(videoId, "${NetworkConfig.MOVIE_BASE_URL}/$videoId")) {
                 is Result.Success -> {
                     val streamUrl = result.data
                     _uiState.update { it.copy(streamUrl = streamUrl) }
