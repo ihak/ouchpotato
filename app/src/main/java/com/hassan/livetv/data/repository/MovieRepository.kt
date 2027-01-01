@@ -4,6 +4,7 @@ import com.hassan.livetv.core.network.NetworkConfig
 import com.hassan.livetv.core.util.Result
 import com.hassan.livetv.data.model.Movie
 import com.hassan.livetv.data.model.MovieDetail
+import com.hassan.livetv.data.model.MoviePage
 import com.hassan.livetv.data.remote.MovieRemoteDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,9 +23,9 @@ class MovieRepository(
     suspend fun sendHeartbeat(referer: String = NetworkConfig.MOVIE_LIST_URL) =
         remoteDataSource.sendHeartbeat(referer)
 
-    suspend fun loadMovies(): Result<List<Movie>> {
-        val result = remoteDataSource.fetchMovies()
-        if (result is Result.Success) _movies.value = result.data
+    suspend fun loadMovies(page: Int = 1): Result<MoviePage> {
+        val result = remoteDataSource.fetchMovies(page)
+        if (result is Result.Success) _movies.value = result.data.movies
         return result
     }
 

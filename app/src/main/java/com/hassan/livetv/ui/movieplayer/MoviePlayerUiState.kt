@@ -6,4 +6,5 @@ data class MoviePlayerUiState(
     val playerState: PlayerUiState = PlayerUiState(isLive = false, overlayVisible = true),
     val streamUrl: String? = null,
     val streamError: String? = null,
+    val isEnded: Boolean = false,
 )

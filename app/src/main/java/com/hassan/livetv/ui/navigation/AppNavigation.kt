@@ -78,7 +78,6 @@ fun AppNavigation() {
                 onMovieSelected = { movie ->
                     navController.navigate(Screen.MovieDetail.createRoute(movie.id))
                 },
-                onBack = { navController.popBackStack() },
             )
         }
 

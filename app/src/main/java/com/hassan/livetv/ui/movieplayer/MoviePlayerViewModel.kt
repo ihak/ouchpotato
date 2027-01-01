@@ -36,7 +36,18 @@ class MoviePlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             playbackController.state.collectLatest { state ->
                 updatePlayer { it.copy(playbackState = state) }
-                if (state is PlaybackState.Playing) scheduleOverlayDismiss()
+                when (state) {
+                    is PlaybackState.Playing -> {
+                        _uiState.update { it.copy(isEnded = false) }
+                        scheduleOverlayDismiss()
+                    }
+                    is PlaybackState.Ended -> {
+                        overlayDismissJob?.cancel()
+                        _uiState.update { it.copy(isEnded = true) }
+                        updatePlayer { it.copy(overlayVisible = true) }
+                    }
+                    else -> Unit
+                }
             }
         }
         viewModelScope.launch {
@@ -78,6 +89,13 @@ class MoviePlayerViewModel(app: Application) : AndroidViewModel(app) {
                 is Result.Loading -> Unit
             }
         }
+    }
+
+    fun replay() {
+        val id = loadedVideoId ?: return
+        loadedVideoId = null
+        _uiState.update { it.copy(isEnded = false) }
+        loadAndPlay(id)
     }
 
     fun togglePlayPause() = playbackController.togglePlayPause()

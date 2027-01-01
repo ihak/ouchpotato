@@ -20,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -89,6 +92,9 @@ private fun MovieDetailContent(
     onWatchTrailer: () -> Unit,
     onPlayNow: () -> Unit,
 ) {
+    val trailerFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { trailerFocus.requestFocus() }
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Full-screen backdrop
         if (detail.bannerUrl != null) {
@@ -162,7 +168,10 @@ private fun MovieDetailContent(
                 // Action buttons
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (detail.trailerVideoId != null) {
-                        Button(onClick = onWatchTrailer) { Text("▶ Watch Trailer") }
+                        Button(
+                            onClick = onWatchTrailer,
+                            modifier = Modifier.focusRequester(trailerFocus),
+                        ) { Text("▶ Watch Trailer") }
                     }
                     if (detail.playVideoId != null) {
                         Button(onClick = onPlayNow) { Text("▶ Play Now") }

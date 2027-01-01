@@ -45,6 +45,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     is PlaybackState.Paused,
                     is PlaybackState.Idle,
+                    is PlaybackState.Ended,
                     is PlaybackState.Error -> saveWatchTime()
                     else -> Unit
                 }

@@ -60,7 +60,7 @@ class PlaybackController(
                     startBufferPolling()
                 }
                 Player.STATE_ENDED -> {
-                    _state.value = PlaybackState.Idle
+                    _state.value = PlaybackState.Ended
                     stopBufferPolling()
                 }
                 Player.STATE_IDLE -> stopBufferPolling()

@@ -29,7 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import com.hassan.livetv.ui.components.PlayerOverlay
+import com.hassan.livetv.ui.movieplayer.MoviePlayerOverlay
 import com.hassan.livetv.ui.movieplayer.MoviePlayerViewModel
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -78,6 +78,7 @@ fun MoviePlayerScreen(
 
     BackHandler {
         when {
+            uiState.isEnded -> onBack()
             playerState.infoVisible -> viewModel.toggleInfo()
             playerState.overlayVisible -> viewModel.hideOverlay()
             else -> onBack()
@@ -138,20 +139,14 @@ fun MoviePlayerScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        PlayerOverlay(
+        MoviePlayerOverlay(
             state = playerState,
+            isEnded = uiState.isEnded,
             playPauseFocusRequester = playPauseFocusRequester,
             onPlayPause = viewModel::togglePlayPause,
-            onPreviousChannel = {},
-            onNextChannel = {},
-            onFavoriteToggle = {},
-            onChannelSwitch = {},
-            onShowQuickSwitch = {},
-            onHideQuickSwitch = {},
-            onToggleInfo = viewModel::toggleInfo,
+            onReplay = { viewModel.replay() },
+            onBack = onBack,
             onSeekBy = viewModel::seekBy,
-            onSeekToLive = {},
-            onUserInteraction = viewModel::showOverlay,
         )
     }
 }

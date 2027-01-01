@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val HEARTBEAT_INTERVAL_MS = 270_000L  // 270 s — safely under the 300 s server window
+private const val HEARTBEAT_INTERVAL_MS = 270_000L
 
 class MoviesViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -24,15 +24,35 @@ class MoviesViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         startHeartbeat()
-        load()
+        loadPage(1)
     }
 
-    fun load() {
+    fun nextPage() {
+        if (_uiState.value.hasNextPage) loadPage(_uiState.value.currentPage + 1)
+    }
+
+    fun prevPage() {
+        if (_uiState.value.hasPrevPage) loadPage(_uiState.value.currentPage - 1)
+    }
+
+    fun goToPage(page: Int) {
+        if (page >= 1) loadPage(page)
+    }
+
+    fun reload() = loadPage(_uiState.value.currentPage)
+
+    private fun loadPage(page: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = repository.loadMovies()) {
+            when (val result = repository.loadMovies(page)) {
                 is Result.Success -> _uiState.update {
-                    it.copy(isLoading = false, movies = result.data)
+                    it.copy(
+                        isLoading = false,
+                        movies = result.data.movies,
+                        currentPage = page,
+                        hasNextPage = result.data.hasNextPage,
+                        hasPrevPage = result.data.hasPrevPage,
+                    )
                 }
                 is Result.Error -> _uiState.update {
                     it.copy(isLoading = false, error = result.message)
@@ -42,7 +62,6 @@ class MoviesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // Mimics the browser JS: POST /heartBeat immediately then every 270 s.
     private fun startHeartbeat() {
         viewModelScope.launch {
             while (true) {

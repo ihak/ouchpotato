@@ -5,6 +5,7 @@ import com.hassan.livetv.core.network.NetworkConfig
 import com.hassan.livetv.core.util.Result
 import com.hassan.livetv.data.model.Movie
 import com.hassan.livetv.data.model.MovieDetail
+import com.hassan.livetv.data.model.MoviePage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -33,11 +34,13 @@ class MovieRemoteDataSource(
         }
     }
 
-    suspend fun fetchMovies(): Result<List<Movie>> = withContext(Dispatchers.IO) {
-        fetch(NetworkConfig.MOVIE_LIST_URL, referer = NetworkConfig.SITE_BASE_URL) { html ->
-            val movies = listParser.parse(html, NetworkConfig.MOVIE_LIST_URL)
-            if (movies.isEmpty()) Result.Error("No movies found. The website structure may have changed.")
-            else Result.Success(movies)
+    suspend fun fetchMovies(page: Int = 1): Result<MoviePage> = withContext(Dispatchers.IO) {
+        val url = if (page == 1) NetworkConfig.MOVIE_LIST_URL
+                  else "${NetworkConfig.MOVIE_LIST_URL}?p=$page"
+        fetch(url, referer = NetworkConfig.SITE_BASE_URL) { html ->
+            val moviePage = listParser.parse(html, url)
+            if (moviePage.movies.isEmpty()) Result.Error("No movies found. The website structure may have changed.")
+            else Result.Success(moviePage)
         }
     }
 

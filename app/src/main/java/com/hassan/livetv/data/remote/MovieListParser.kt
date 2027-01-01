@@ -1,12 +1,13 @@
 package com.hassan.livetv.data.remote
 
 import com.hassan.livetv.data.model.Movie
+import com.hassan.livetv.data.model.MoviePage
 import org.jsoup.Jsoup
 
 class MovieListParser {
 
-    fun parse(html: String, baseUrl: String): List<Movie> {
-        if (html.isBlank()) return emptyList()
+    fun parse(html: String, baseUrl: String): MoviePage {
+        if (html.isBlank()) return MoviePage(emptyList(), hasNextPage = false, hasPrevPage = false)
 
         val doc = Jsoup.parse(html, baseUrl)
         val seen = mutableSetOf<String>()
@@ -41,7 +42,15 @@ class MovieListParser {
             }
         }
 
-        return movies
+        // <a class="paging-no-anc paging-prev ..."> means disabled (page 1)
+        val hasPrevPage = doc.selectFirst("a.paging-prev")
+            ?.hasClass("paging-no-anc") == false
+
+        // <a class="paging-next ..."> has a real href when there is a next page
+        val nextHref = doc.selectFirst("a.paging-next")?.attr("href") ?: ""
+        val hasNextPage = nextHref.isNotBlank() && !nextHref.contains("void(0)")
+
+        return MoviePage(movies, hasNextPage = hasNextPage, hasPrevPage = hasPrevPage)
     }
 
     private fun extractBackgroundUrl(style: String): String? {

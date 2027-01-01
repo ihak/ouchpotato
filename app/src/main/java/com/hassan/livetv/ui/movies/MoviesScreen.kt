@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -21,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,7 +46,6 @@ import com.hassan.livetv.ui.components.LoadingIndicator
 import com.hassan.livetv.ui.theme.AccentGold
 import com.hassan.livetv.ui.theme.BackgroundDark
 import com.hassan.livetv.ui.theme.CardBackground
-import com.hassan.livetv.ui.theme.CardBackgroundFocused
 import com.hassan.livetv.ui.theme.OnBackground
 import com.hassan.livetv.ui.theme.SubtleText
 
@@ -53,7 +53,6 @@ import com.hassan.livetv.ui.theme.SubtleText
 @Composable
 fun MoviesScreen(
     onMovieSelected: (Movie) -> Unit,
-    onBack: () -> Unit,
     viewModel: MoviesViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -63,32 +62,29 @@ fun MoviesScreen(
             .fillMaxSize()
             .background(BackgroundDark),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(onClick = onBack) { Text("← Back") }
-            Spacer(modifier = Modifier.width(16.dp))
-            Text("Movies", color = OnBackground, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        }
+        Text(
+            text = "Movies",
+            color = OnBackground,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+        )
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
             when {
                 state.isLoading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
 
                 state.error != null && state.movies.isEmpty() -> ErrorView(
                     message = state.error!!,
-                    onRetry = viewModel::load,
+                    onRetry = viewModel::reload,
                     modifier = Modifier.align(Alignment.Center),
                 )
 
                 else -> LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
+                    columns = GridCells.Fixed(6),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(items = state.movies, key = { it.id }) { movie ->
@@ -99,6 +95,111 @@ fun MoviesScreen(
                     }
                 }
             }
+        }
+
+        // Pagination bar
+        if (state.currentPage > 1 || state.hasNextPage) {
+            val startPage = maxOf(1, state.currentPage - 4)
+            val pages = (startPage..state.currentPage).toList()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Left circular arrow
+                if (state.hasPrevPage) {
+                    CirclePagingButton(label = "‹", onClick = viewModel::prevPage)
+                } else {
+                    Spacer(modifier = Modifier.size(44.dp))
+                }
+
+                // Page number pills — centered
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    pages.forEachIndexed { index, page ->
+                        if (index > 0) Spacer(modifier = Modifier.width(8.dp))
+                        PagePill(
+                            page = page,
+                            isSelected = page == state.currentPage,
+                            onClick = { viewModel.goToPage(page) },
+                        )
+                    }
+                }
+
+                // Right circular arrow
+                if (state.hasNextPage) {
+                    CirclePagingButton(label = "›", onClick = viewModel::nextPage)
+                } else {
+                    Spacer(modifier = Modifier.size(44.dp))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun CirclePagingButton(label: String, onClick: () -> Unit) {
+    androidx.tv.material3.Surface(
+        onClick = onClick,
+        modifier = Modifier.size(44.dp),
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(CircleShape),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            focusedContainerColor = AccentGold,
+        ),
+        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+            border = androidx.tv.material3.Border(
+                androidx.compose.foundation.BorderStroke(2.dp, Color.White.copy(alpha = 0.4f)),
+                shape = CircleShape,
+            ),
+            focusedBorder = androidx.tv.material3.Border(
+                androidx.compose.foundation.BorderStroke(2.dp, AccentGold),
+                shape = CircleShape,
+            ),
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun PagePill(page: Int, isSelected: Boolean, onClick: () -> Unit) {
+    androidx.tv.material3.Surface(
+        onClick = onClick,
+        modifier = Modifier.size(36.dp),
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(CircleShape),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = if (isSelected) AccentGold else Color.White.copy(alpha = 0.08f),
+            focusedContainerColor = if (isSelected) AccentGold else Color.White.copy(alpha = 0.22f),
+        ),
+        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+            focusedBorder = androidx.tv.material3.Border(
+                androidx.compose.foundation.BorderStroke(2.dp, AccentGold),
+                shape = CircleShape,
+            ),
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = page.toString(),
+                color = if (isSelected) Color.Black else Color.White,
+                fontSize = 13.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            )
         }
     }
 }
@@ -115,21 +216,20 @@ private fun MovieCard(
         onClick = onSelected,
         modifier = Modifier
             .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .clip(RoundedCornerShape(8.dp)),
+            .onFocusChanged { focused = it.isFocused },
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(
             shape = RoundedCornerShape(8.dp)
         ),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = CardBackground,
-            focusedContainerColor = CardBackgroundFocused,
+            focusedContainerColor = CardBackground,
         ),
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(
-            focusedScale = 1.05f,
+            focusedScale = 1.08f,
         ),
         border = androidx.tv.material3.ClickableSurfaceDefaults.border(
             focusedBorder = androidx.tv.material3.Border(
-                androidx.compose.foundation.BorderStroke(2.dp, AccentGold),
+                androidx.compose.foundation.BorderStroke(4.dp, AccentGold),
                 shape = RoundedCornerShape(8.dp),
             )
         ),
